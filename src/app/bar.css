@@ -1,0 +1,635 @@
+:root {
+  --bg: #f4f6f5;
+  --accent: #12604d;
+  --warm: #984821;
+  --muted: #586b65;
+  --shadow: none;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101615;
+  --paper: #1a2321;
+  --paper-strong: #212e2b;
+  --ink: #f3f6f3;
+  --muted: #adc1bb;
+  --line: #354641;
+  --accent: #24765d;
+  --accent-dark: #92e4c2;
+  --accent-soft: #173d32;
+  --warm: #ffba8d;
+  --warm-soft: #40291f;
+  --danger: #ffadac;
+}
+.app-header,
+.main-nav,
+input,
+textarea,
+select,
+.ghost-button,
+.icon-action {
+  background: var(--paper);
+}
+[data-theme="dark"]
+  :is(
+    .item-card,
+    .kind-option,
+    .optional-fields,
+    .saved-page,
+    .recipe-card,
+    .admin-page,
+    .recipe-method,
+    .quick-add-panel,
+    .allowlist-row,
+    .recipe-ingredients li,
+    .recipe-tools li,
+    .icon-picker button,
+    .availability-panel,
+    .history-recipe-row,
+    .availability-head,
+    .freshness-badge,
+    .request-prompt,
+    .mini-list span,
+    .form-note,
+    .form-error,
+    .warning-line
+  ) {
+  background: var(--paper-strong);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme="dark"]
+  :is(.kind-option.selected, .icon-picker button.selected, .nav-link.active, .form-note, .review-status.ok) {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.secondary-button {
+  color: var(--warm);
+  border-color: var(--warm-soft);
+}
+input,
+textarea,
+select {
+  font-size: 16px;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.app-header {
+  padding-top: env(safe-area-inset-top);
+}
+.brand-mark {
+  background: #124737;
+  color: #d4f7bd;
+  border: 0;
+}
+.icon-action {
+  min-width: 44px;
+}
+.icon-action svg {
+  width: 19px;
+  height: 19px;
+}
+button,
+.nav-link {
+  touch-action: manipulation;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+button:hover:enabled,
+.open-drink:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+button:active:enabled {
+  transform: translateY(1px);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.actions,
+.examples,
+.repeat,
+.back-list,
+.other-drinks button,
+.open-drink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.end {
+  margin-left: auto;
+}
+.actions :is(h1, h2, h3),
+.lab :is(h2, h3, p),
+.cook p {
+  margin: 0;
+}
+.lab,
+.personal,
+.stock {
+  max-width: 1020px;
+  margin: auto;
+}
+.lab {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lab [role="status"]:empty {
+  display: none;
+}
+.lab-controls {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(0, 1.2fr);
+  gap: 10px 24px;
+  align-items: center;
+}
+.switch-version {
+  display: flex;
+  padding: 4px;
+  background: var(--line);
+  border-radius: 8px;
+  gap: 4px;
+}
+.switch-version button {
+  min-height: 44px;
+  border: 0;
+  flex: 1;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+}
+.switch-version button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--accent-dark);
+  box-shadow: 0 1px 3px #1628201c;
+}
+.switch-version svg {
+  flex-shrink: 0;
+}
+.inline-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.inline-search button {
+  font-size: 14px;
+}
+.examples {
+  grid-column: 1/-1;
+}
+.examples button,
+.repeat,
+.back-list,
+.other-drinks button {
+  min-height: 44px;
+  color: var(--accent-dark);
+  font-weight: 600;
+  font-size: 14px;
+  background: none;
+  border: 0;
+  padding: 0 10px;
+  border-radius: 7px;
+}
+.examples button,
+.repeat {
+  background: var(--accent-soft);
+}
+.repeat,
+.other-drinks button {
+  justify-content: space-between;
+}
+.lab-content.has-results {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.75fr) minmax(0, 1.45fr);
+  gap: 32px;
+  align-items: start;
+}
+.drink-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.drink-list h2,
+.drink-list h3 {
+  margin: 12px 0;
+  font-size: 19px;
+}
+.has-results .drink-options {
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+.drink-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--paper);
+  width: 100%;
+  min-height: 92px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  text-align: left;
+  padding: 10px;
+}
+.drink-option > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.drink-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.drink-photo {
+  width: 78px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.drink-option > span,
+.drink-heading > div,
+.dose > span,
+.personal-line > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.drink-option strong {
+  font-size: 16px;
+  font-weight: 650;
+}
+:is(.lab, .sheet, .personal) small {
+  display: block;
+  font-size: 13px;
+  font-weight: 450;
+  margin-top: 3px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.available-text,
+.open-drink {
+  color: var(--accent-dark) !important;
+}
+.short-text {
+  color: var(--warm) !important;
+}
+.detail {
+  min-width: 0;
+}
+@media (min-width: 921px) {
+  .has-results .drink-list {
+    position: sticky;
+    top: 82px;
+    max-height: calc(100dvh - 100px);
+    overflow: auto;
+  }
+}
+.back-list,
+.other-drinks {
+  display: none;
+}
+.drink {
+  display: grid;
+  gap: 13px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.drink-heading,
+.serve,
+.portions {
+  flex-wrap: nowrap;
+}
+.drink-heading h2 {
+  font-size: 25px;
+  line-height: 1.2;
+}
+.drink-heading {
+  gap: 14px;
+}
+.drink p {
+  line-height: 1.5;
+  color: var(--muted);
+}
+.serve {
+  justify-content: space-between;
+  padding: 6px 9px 6px 14px;
+  background: var(--paper);
+  border-radius: 8px;
+}
+.portions {
+  font-variant-numeric: tabular-nums;
+  gap: 3px;
+}
+.portions b {
+  min-width: 78px;
+  text-align: center;
+  font-size: 14px;
+}
+.dose,
+.personal-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+}
+.dose + .dose,
+.personal-line + .personal-line {
+  border-top: 1px solid var(--line);
+}
+.dose b {
+  margin-left: auto;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dose svg {
+  flex-shrink: 0;
+}
+.dose > span:empty {
+  width: 18px;
+}
+.dose-list,
+.gap-list {
+  border-bottom: 1px solid var(--line);
+}
+.gap-list .dose {
+  padding: 4px 0;
+}
+.taste {
+  background: var(--warm-soft);
+  padding: 14px;
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+}
+.taste p {
+  color: var(--ink);
+}
+.drink h3 {
+  font-size: 16px;
+  text-transform: none;
+}
+.drink summary,
+.stock summary,
+.open-drink {
+  cursor: pointer;
+  color: var(--accent-dark);
+  font-weight: 600;
+  padding: 11px 0;
+}
+.drink details li {
+  padding-bottom: 8px;
+}
+.drink details a {
+  text-decoration: underline;
+}
+.sheet {
+  position: fixed;
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  width: min(560px, 100%);
+  margin: auto;
+}
+.sheet[open] {
+  display: grid;
+  gap: 16px;
+}
+.sheet::backdrop {
+  background: #071d1985;
+}
+.sheet .actions strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.sheet .form-grid {
+  grid-template-columns: minmax(0, 1fr) 100px;
+}
+.sheet .form-grid label:first-child {
+  grid-column: 1/-1;
+}
+.sheet .optional-fields {
+  overflow-wrap: anywhere;
+}
+.cook h2 {
+  font-size: 23px;
+  line-height: 1.35;
+  margin: 0;
+}
+.cook .primary-button {
+  flex: 1;
+  min-height: 50px;
+  width: auto;
+}
+.timer {
+  font-variant-numeric: tabular-nums;
+}
+.icon-action[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.personal {
+  max-width: 680px;
+}
+.personal h1,
+.stock h1,
+.saved-page h1 {
+  font-size: 26px;
+}
+.personal h2 {
+  font-size: 19px;
+  margin: 28px 0 10px;
+}
+.personal .actions {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.personal-line > div {
+  flex: 1;
+}
+.personal-line select {
+  max-width: 173px;
+}
+.personal-line .open-drink {
+  font-size: 13px;
+}
+.stock section > p {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.stock .item-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+.stock button.primary-button {
+  width: auto;
+}
+.stock .inventory-form .primary-button {
+  width: 100%;
+}
+.stock .item-main {
+  flex: 1;
+}
+.stock .item-card {
+  background: var(--paper);
+}
+.stock .item-main small {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 921px) and (max-width: 1050px) {
+  .nav-link {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+  .app-header,
+  .main-nav {
+    gap: 4px;
+  }
+}
+@media (max-width: 920px) {
+  .main-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .lab-controls,
+  .lab-content.has-results,
+  .stock .item-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .drink-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .detail {
+    position: static;
+  }
+  .lab.focused .lab-controls,
+  .lab.focused .drink-list,
+  .lab:not(.focused) .detail {
+    display: none;
+  }
+  .back-list,
+  .other-drinks {
+    display: flex;
+    padding: 0;
+    margin-bottom: 8px;
+  }
+  .other-drinks {
+    display: grid;
+    margin-top: 20px;
+  }
+  .other-drinks button {
+    border-bottom: 1px solid var(--line);
+  }
+  .drink-heading h2 {
+    font-size: 22px;
+  }
+  .sheet {
+    margin: auto auto 0;
+    padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 8px 8px 0 0;
+  }
+  .drink-photo {
+    width: 60px;
+    height: 60px;
+  }
+  .drink-option {
+    min-height: 74px;
+    padding: 8px;
+  }
+  .app-header {
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  .page-shell {
+    padding: 12px 14px calc(92px + env(safe-area-inset-bottom));
+  }
+  .stock .actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .drink-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .examples {
+    gap: 6px;
+  }
+  .examples button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .drink {
+    gap: 11px;
+  }
+  .drink-heading {
+    gap: 9px;
+  }
+  .serve {
+    font-size: 14px;
+  }
+  .drink .switch-version {
+    flex-wrap: nowrap;
+  }
+  .personal-line {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .personal-line select {
+    font-size: 16px;
+    max-width: 142px;
+  }
+  .personal-line:has(select) > div {
+    flex-basis: 100%;
+  }
+  .sheet .kind-option {
+    min-width: 0;
+    font-size: 12px;
+    padding: 3px;
+  }
+  .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+  .app-header {
+    gap: 4px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .nav-link {
+    font-size: 11px;
+  }
+  .brand-mark {
+    display: none;
+  }
+  .switch-version button {
+    font-size: 13px;
+  }
+  .stock h1 {
+    font-size: 21px;
+  }
+  .examples button {
+    font-size: 12px;
+  }
+}

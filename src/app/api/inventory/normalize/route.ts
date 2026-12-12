@@ -32,8 +32,13 @@ export async function POST(request: Request) {
 
   const result = await normalizeInventoryWithAI(parsed.data);
 
+  if (result.unavailable)
+    return NextResponse.json({ error: "Автозаполнение временно недоступно. Можно добавить вручную." }, { status: 503 });
   if (!result.aiReviewed) {
-    return NextResponse.json({ error: "AI не смог надежно заполнить предмет. Попробуйте уточнить название." }, { status: 422 });
+    return NextResponse.json(
+      { error: "AI не смог надежно заполнить предмет. Попробуйте уточнить название." },
+      { status: 422 },
+    );
   }
 
   return NextResponse.json(result);

@@ -7,6 +7,7 @@ import { generateRecipes, type SavedRecipeForAI } from "@/lib/ai";
 import type { InventoryForAI } from "@/lib/inventory";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
+import { personalize, type BarEntry } from "@/lib/personal";
 import { generatedRecipeSchema } from "@/lib/recipe";
 
 export const runtime = "nodejs";
@@ -66,7 +67,10 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ error: "Добавьте хотя бы один алкоголь или ингредиент.", historyId: history.id }, { status: 400 });
+    return NextResponse.json(
+      { error: "Добавьте хотя бы один алкоголь или ингредиент.", historyId: history.id },
+      { status: 400 },
+    );
   }
 
   const savedRecipeRows = await prisma.savedRecipe.findMany({
@@ -90,7 +94,18 @@ export async function POST(request: Request) {
     ];
   });
 
-  const result = await generateRecipes(inventory, parsed.data.prompt, savedRecipes);
+  const memory = await prisma.barEvent.findMany({
+    where: { userId, type: { in: ["rating", "pour"] } },
+    orderBy: { createdAt: "desc" },
+    take: 12,
+    select: { id: true, type: true, key: true, data: true },
+  });
+  const result = await generateRecipes(
+    inventory,
+    parsed.data.prompt,
+    savedRecipes,
+    personalize(memory as unknown as BarEntry[]),
+  );
   const responseResult = {
     mode: "discover" as const,
     ...result,

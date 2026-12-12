@@ -1,12 +1,19 @@
 import { z } from "zod";
-import { findMatchingInventoryItem, hasMatchingInventoryItem, hasSufficientInventoryAmount, normalizeText, type InventoryForAI } from "@/lib/inventory";
+import type { InventoryForAI } from "./inventory";
+import { planPour } from "./bar";
+export { isBlockingTool } from "./tools";
 
 export const sourceLinkSchema = z.object({
   title: z.string().trim().max(180).optional(),
   url: z.string().trim().min(1).max(500),
 });
 
-export const makeabilityStatusSchema = z.enum(["AVAILABLE", "AVAILABLE_WITH_SUBSTITUTIONS", "NOT_RECOMMENDED", "CANNOT_MAKE"]);
+export const makeabilityStatusSchema = z.enum([
+  "AVAILABLE",
+  "AVAILABLE_WITH_SUBSTITUTIONS",
+  "NOT_RECOMMENDED",
+  "CANNOT_MAKE",
+]);
 export const sourceStatusSchema = z.enum(["VERIFIED", "UNVERIFIED", "FAILED"]);
 export const tasteImpactLevelSchema = z.enum(["NONE", "LOW", "MEDIUM", "HIGH"]);
 
@@ -108,32 +115,11 @@ export type MakeabilityStatus = z.infer<typeof makeabilityStatusSchema>;
 export type SubstitutionOption = z.infer<typeof substitutionOptionSchema>;
 export type TasteImpact = z.infer<typeof tasteImpactSchema>;
 
-export function validateRecipeAgainstInventory(recipe: GeneratedRecipe, inventory: InventoryForAI[]): GeneratedRecipe | null {
-  const hasMissingIngredient = recipe.ingredients.some((ingredient) => {
-    if (ingredient.optional) {
-      return false;
-    }
-    const item = findMatchingInventoryItem(ingredient.name, inventory, ["ALCOHOL", "INGREDIENT"]);
-    return !item || hasSufficientInventoryAmount(ingredient.amount, item) === false;
-  });
-
-  if (hasMissingIngredient) {
-    return null;
-  }
-
-  const requiredTools = recipe.tools.filter((tool) => !tool.optional && isBlockingTool(tool.name));
-  const hasMissingTool = requiredTools.some((tool) => !hasMatchingInventoryItem(tool.name, inventory, ["TOOL"]));
-
-  if (hasMissingTool) {
-    return null;
-  }
-
-  return recipe;
-}
-
-export function isBlockingTool(name: string): boolean {
-  const normalized = normalizeText(name);
-  return /блендер|blender|сифон|siphon|коптиль|smoking gun|центрифуг|centrifuge/.test(normalized);
+export function validateRecipeAgainstInventory(
+  recipe: GeneratedRecipe,
+  inventory: InventoryForAI[],
+): GeneratedRecipe | null {
+  return planPour(recipe, inventory).ready ? recipe : null;
 }
 
 export function filterRecipesByInventory(recipes: GeneratedRecipe[], inventory: InventoryForAI[]): GeneratedRecipe[] {

@@ -347,7 +347,7 @@ describe("recipe generation prompt helpers", () => {
     expect(verified).toEqual([]);
   });
 
-  it("accepts a validated small substitution when the substitute is in inventory", async () => {
+  it("rejects a noticeable rum style change even when the validator accepts it", async () => {
     const fetchImpl: typeof fetch = async () => new Response(html("Daiquiri", "White rum lime juice sugar syrup"), { status: 200 });
     const validator = async () => ({
       verdict: "VALID_SUBSTITUTION" as const,
@@ -371,7 +371,7 @@ describe("recipe generation prompt helpers", () => {
       },
     );
 
-    expect(verified.map((item) => item.title)).toEqual(["Daiquiri"]);
+    expect(verified).toEqual([]);
   });
 
   it("drops recipes where the model returned an infeasible service message", () => {
@@ -413,7 +413,7 @@ describe("recipe generation prompt helpers", () => {
     expect(assessment.shoppingList.map((item) => item.name)).toContain("Coffee liqueur");
   });
 
-  it("allows a conservative dessert-liqueur substitute for missing coffee liqueur", () => {
+  it("protects the defining coffee note against dessert liqueur substitutions", () => {
     const assessment = buildLocalRecipeInventoryAssessment(
       {
         title: "Black Russian",
@@ -439,15 +439,16 @@ describe("recipe generation prompt helpers", () => {
       ],
     );
 
-    expect(assessment.makeability).toBe("AVAILABLE_WITH_SUBSTITUTIONS");
+    expect(assessment.makeability).toBe("CANNOT_MAKE");
     expect(assessment.substitutionOptions).toContainEqual(
       expect.objectContaining({
         original: "Coffee liqueur",
         substitute: "Chocolate cream liqueur",
-        tasteImpact: expect.objectContaining({ level: "MEDIUM" }),
+        tasteImpact: expect.objectContaining({ level: "HIGH" }),
+        recommended:false,
       }),
     );
-    expect(assessment.adaptedRecipe?.ingredients.map((ingredient) => ingredient.name)).toContain("Chocolate cream liqueur");
+    expect(assessment.adaptedRecipe).toBeNull();
   });
 
   it("does not mark a distant spirit as a small replacement for coffee liqueur", () => {

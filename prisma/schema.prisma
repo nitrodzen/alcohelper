@@ -24,6 +24,20 @@ model User {
   items             InventoryItem[]
   recipes           SavedRecipe[]
   recipeRequests    RecipeRequestHistory[]
+  barEvents         BarEvent[]
+}
+
+model BarEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  key       String
+  data      Json
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, key])
+  @@index([userId, type, createdAt])
 }
 
 model InventoryItem {

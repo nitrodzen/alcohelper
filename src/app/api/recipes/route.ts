@@ -4,7 +4,9 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { authOptions, getSessionUserId } from "@/lib/auth";
 import { buildAvailabilityInventorySnapshot, isAvailabilityInventorySnapshotStale } from "@/lib/availability-freshness";
-import { verifyGeneratedRecipeSources } from "@/lib/ai";
+import { catalogRecipe } from "@/lib/catalog";
+import { versionKey } from "@/lib/personal";
+import { buildLocalRecipeInventoryAssessment, verifyGeneratedRecipeSources } from "@/lib/ai";
 import type { InventoryForAI } from "@/lib/inventory";
 import { generatedRecipeSchema } from "@/lib/recipe";
 import { prisma } from "@/lib/prisma";
@@ -58,7 +60,8 @@ export async function GET() {
       updatedAt: recipe.updatedAt.toISOString(),
       availabilityCheckedAt: recipe.availabilityCheckedAt?.toISOString() ?? null,
       availabilityIsStale: Boolean(
-        recipe.availabilityCheckedAt && isAvailabilityInventorySnapshotStale(recipe.availabilityInventorySnapshot, currentAvailabilitySnapshot),
+        recipe.availabilityCheckedAt &&
+          isAvailabilityInventorySnapshotStale(recipe.availabilityInventorySnapshot, currentAvailabilitySnapshot),
       ),
     })),
   });
@@ -94,8 +97,20 @@ export async function POST(request: Request) {
     aliases: item.aliases,
     aiReviewedAt: item.aiReviewedAt,
   }));
-  const verifiedRecipes = await verifyGeneratedRecipeSources([parsed.data.recipe], { inventory });
-  const verifiedRecipe = verifiedRecipes[0];
+  const cached = catalogRecipe(parsed.data.recipe.title);
+  const variant = cached && buildLocalRecipeInventoryAssessment(cached, inventory);
+  const known =
+    cached && versionKey(cached) === versionKey(parsed.data.recipe)
+      ? cached
+      : variant?.adaptedRecipe && versionKey(variant.adaptedRecipe) === versionKey(parsed.data.recipe)
+        ? {
+            ...variant.adaptedRecipe,
+            substitutionOptions: variant.substitutionOptions,
+            tasteImpact: variant.tasteImpact,
+            makeability: variant.makeability,
+          }
+        : null;
+  const verifiedRecipe = known ?? (await verifyGeneratedRecipeSources([parsed.data.recipe], { inventory }))[0];
 
   if (!verifiedRecipe) {
     return NextResponse.json({ error: "Источник рецепта недоступен, рецепт не сохранен." }, { status: 400 });

@@ -8,7 +8,10 @@ export const inventoryInputSchema = z.object({
   kind: inventoryKindSchema,
   name: z.string().trim().min(1).max(120),
   category: z.string().trim().min(1).max(80).optional().default("custom"),
-  quantity: z.union([z.null(), z.coerce.number().min(0).max(100000)]).optional().default(null),
+  quantity: z
+    .union([z.null(), z.coerce.number().min(0).max(100000)])
+    .optional()
+    .default(null),
   unit: inventoryUnitSchema.nullable().optional().default(null),
   abv: z.coerce.number().min(0).max(96).optional().nullable(),
   description: z.string().trim().max(1200).optional().default(""),
@@ -44,6 +47,7 @@ const iconByCategory: Record<string, string> = {
 export function normalizeText(value: string): string {
   return value
     .toLowerCase()
+    .replace(/ú/g, "u")
     .replace(/ё/g, "е")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
@@ -69,22 +73,25 @@ export function uniqueAliases(values: string[]): string[] {
 export function heuristicNormalizeItem(input: Partial<InventoryInput>): InventoryInput {
   const name = input.name?.trim() || "Новый предмет";
   const raw = normalizeText(`${name} ${input.description ?? ""}`);
-  const kind = input.kind ?? (
-    raw.match(/шейкер|джиггер|лож|стрейнер|бокал|стакан|блендер|сифон/)
+  const kind =
+    input.kind ??
+    (raw.match(/шейкер|джиггер|лож|стрейнер|бокал|стакан|блендер|сифон/)
       ? "TOOL"
-      : raw.match(/водк|vodka|джин|gin|ром|rum|текил|tequila|виски|whisk|бурбон|bourbon|коньяк|brandy|ликер|liqueur|вермут|vermouth|мартини|martini|вино|wine|пиво|beer|калуа|kahlua|baileys|бейлис|cointreau|triple sec|aperol|апероль|campari|кампари|amaretto|амаретто|absinthe|абсент/)
+      : raw.match(
+            /водк|vodka|джин|\bgin\b|(?:^| )ром(?: |$)|\brum\b|текил|tequila|виски|whisk|бурбон|bourbon|коньяк|brandy|ликер|liqueur|вермут|vermouth|мартини|martini|вино|wine|пиво|beer|калуа|kahlua|baileys|бейлис|cointreau|triple sec|aperol|апероль|campari|кампари|amaretto|амаретто|absinthe|абсент/,
+          )
         ? "ALCOHOL"
-        : "INGREDIENT"
-  );
+        : "INGREDIENT");
 
   let category = input.category?.trim();
   if (!category) {
     if (raw.match(/водк|vodka/)) category = "vodka";
-    else if (raw.match(/джин|gin/)) category = "gin";
-    else if (raw.match(/ром|rum/)) category = "rum";
+    else if (raw.match(/джин|\bgin\b/)) category = "gin";
+    else if (raw.match(/(?:^| )ром(?: |$)|\brum\b/)) category = "rum";
     else if (raw.match(/текил|tequila/)) category = "tequila";
     else if (raw.match(/виски|bourbon|whiskey|whisky/)) category = "whiskey";
-    else if (raw.match(/ликер|liqueur|triple sec|cointreau|калуа|kahlua|baileys|бейлис|amaretto|амаретто/)) category = "liqueur";
+    else if (raw.match(/ликер|liqueur|triple sec|cointreau|калуа|kahlua|baileys|бейлис|amaretto|амаретто/))
+      category = "liqueur";
     else if (raw.match(/вермут|vermouth|мартини|martini/)) category = "vermouth";
     else if (raw.match(/aperol|апероль|campari|кампари/)) category = "aperitif";
     else if (raw.match(/лимон|лайм|апельсин|citrus/)) category = "citrus";
@@ -104,8 +111,8 @@ export function heuristicNormalizeItem(input: Partial<InventoryInput>): Inventor
     name,
     category,
     quantity,
-    unit: quantity === null ? null : input.unit ?? defaultUnitForKind(kind),
-    abv: kind === "ALCOHOL" ? input.abv ?? null : null,
+    unit: quantity === null ? null : (input.unit ?? defaultUnitForKind(kind)),
+    abv: kind === "ALCOHOL" ? (input.abv ?? null) : null,
     description: input.description?.trim() ?? "",
     icon,
     aliases,
@@ -132,13 +139,11 @@ export function defaultUnitForKind(kind: "ALCOHOL" | "INGREDIENT" | "TOOL"): (ty
   return "г";
 }
 
-export function needsAIReview(item: Pick<InventoryForAI, "category" | "description" | "aliases" | "aiReviewedAt"> & { abv?: number | null }): boolean {
+export function needsAIReview(
+  item: Pick<InventoryForAI, "category" | "description" | "aliases" | "aiReviewedAt"> & { abv?: number | null },
+): boolean {
   return (
-    !item.aiReviewedAt ||
-    !item.category ||
-    item.category === "custom" ||
-    !item.description ||
-    item.aliases.length === 0
+    !item.aiReviewedAt || !item.category || item.category === "custom" || !item.description || item.aliases.length === 0
   );
 }
 
@@ -156,45 +161,63 @@ export function hasMatchingInventoryItem(
 
 export function findMatchingInventoryItem<
   T extends Pick<InventoryForAI, "name" | "category" | "description" | "aliases" | "kind">,
->(
-  requiredName: string,
-  inventory: T[],
-  allowedKinds: Array<"ALCOHOL" | "INGREDIENT" | "TOOL">,
-): T | null {
+>(requiredName: string, inventory: T[], allowedKinds: Array<"ALCOHOL" | "INGREDIENT" | "TOOL">): T | null {
   const required = normalizeText(requiredName);
   if (!required) {
     return null;
   }
 
-  const genericTerms = new Set([
-    "alcohol", "ingredient", "spirit", "liqueur", "ликер", "rum", "ром", "vodka", "водка",
-    "gin", "джин", "tequila", "текила", "whiskey", "whisky", "виски", "vermouth", "вермут",
-    "citrus", "цитрус", "juice", "сок", "syrup", "сироп", "mixer", "tool", "инструмент",
-  ]);
-  const containsPhrase = (text: string, phrase: string) => ` ${text} `.includes(` ${phrase} `);
+  return (
+    inventory.find((item) => {
+      if (!allowedKinds.includes(item.kind)) return false;
+      const identities = [item.name, ...item.aliases].map(normalizeText);
+      const key = ingredientKey(required);
+      if (spiritKeys.has(key) && item.kind !== "ALCOHOL") return false;
+      if (item.kind === "ALCOHOL" && key === "лед") return false;
+      return (
+        identities.some((term) => ingredientKey(term) === key) ||
+        (item.kind === "ALCOHOL" && baseSpirits.has(key) && normalizeText(item.category) === key)
+      );
+    }) ?? null
+  );
+}
 
-  return inventory.find((item) => {
-    if (!allowedKinds.includes(item.kind)) {
-      return false;
-    }
-    const identityTerms = uniqueAliases([item.name, ...item.aliases]).map(normalizeText);
-    const identityMatch = identityTerms.some((term) => (
-      term === required ||
-      containsPhrase(term, required) ||
-      (!genericTerms.has(term) && containsPhrase(required, term))
-    ));
-    if (identityMatch) {
-      return true;
-    }
-
-    const category = normalizeText(item.category);
-    if (category === required) {
-      return true;
-    }
-
-    const description = normalizeText(item.description);
-    return required.length >= 3 && containsPhrase(description, required);
-  }) ?? null;
+const synonyms = [
+  ["vodka", "водка"],
+  ["gin", "джин"],
+  ["rum", "ром"],
+  ["tequila", "текила"],
+  ["coffee liqueur", "кофейный ликер", "ликер кофейный", "kahlua", "калуа"],
+  ["лед", "ice", "кубики льда", "ice cubes"],
+  ["сливки", "cream", "whipping cream"],
+  ["white rum", "белый ром", "светлый ром"],
+  ["dark rum", "темный ром"],
+  ["lime juice", "сок лайма", "лаймовый сок", "fresh lime juice"],
+  ["cola", "кола", "кока кола", "coca cola"],
+  ["ginger beer", "имбирное пиво"],
+  ["campari", "кампари"],
+  ["triple sec", "трипл сек", "куантро", "cointreau"],
+  ["sweet red vermouth", "красный сладкий вермут", "сладкий красный вермут", "martini rosso"],
+  ["tequila blanco", "текила бланко", "белая текила", "blanco tequila"],
+  ["agave syrup", "сироп агавы"],
+  ["orange bitters", "апельсиновый биттер"],
+  ["dark beer", "темное пиво"],
+  ["содовая", "soda water", "club soda"],
+];
+const aliases = new Map(synonyms.flatMap((group) => group.map((term) => [term, group[0]] as const)));
+const baseSpirits = new Set(["vodka", "gin", "tequila", "rum"]);
+const spiritKeys = new Set([
+  ...baseSpirits,
+  "coffee liqueur",
+  "white rum",
+  "dark rum",
+  "campari",
+  "triple sec",
+  "tequila blanco",
+]);
+export function ingredientKey(name: string) {
+  const key = normalizeText(name);
+  return aliases.get(key) ?? key;
 }
 
 type NormalizedAmount = {
@@ -202,10 +225,11 @@ type NormalizedAmount = {
   value: number;
 };
 
-function normalizeAmount(value: number, unit: string): NormalizedAmount | null {
+export function normalizeAmount(value: number, unit: string): NormalizedAmount | null {
   const normalizedUnit = normalizeText(unit);
   const rules: Array<{ family: NormalizedAmount["family"]; multiplier: number; units: string[] }> = [
     { family: "VOLUME", multiplier: 1, units: ["мл", "ml"] },
+    { family: "VOLUME", multiplier: 29.57353, units: ["oz", "fl oz", "унция", "унции", "унций"] },
     { family: "VOLUME", multiplier: 10, units: ["сл", "cl"] },
     { family: "VOLUME", multiplier: 1000, units: ["л", "l", "литр", "литра", "литров"] },
     { family: "MASS", multiplier: 1, units: ["г", "g", "гр", "gram", "grams"] },
@@ -222,18 +246,22 @@ function normalizeAmount(value: number, unit: string): NormalizedAmount | null {
 
 export function parseRecipeAmount(amount: string): NormalizedAmount | null {
   const normalized = amount.toLowerCase().replace(/(\d),(\d)/g, "$1.$2");
-  const match = normalized.match(/(\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))?\s*(мл|ml|сл|cl|л|литр(?:а|ов)?|l|кг|kg|г|гр|g|grams?|шт|штук(?:а|и)?|pieces?|кап(?:ля|ли|ель)|drops?|кубик(?:и|ов)?|cubes?|дольк(?:а|и)|долек|wedges?|ложк(?:а|и|ек)|spoons?|tsp|tbsp)(?=\s|$|[.,;])/i);
+  if (/\d\s*\/\s*\d|[¼½¾]|\d\s*[x×*+]\s*\d/.test(normalized)) return null;
+  const match = normalized.match(
+    /(\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))?\s*(мл|ml|oz|fl oz|унци[яий]|сл|cl|л|литр(?:а|ов)?|l|кг|kg|г|гр|g|grams?|шт|штук(?:а|и)?|pieces?|кап(?:ля|ли|ель)|drops?|кубик(?:и|ов)?|cubes?|дольк(?:а|и)|долек|wedges?|ложк(?:а|и|ек)|spoons?|tsp|tbsp)(?=\s|$|[.,;])/i,
+  );
   if (!match) {
     return null;
   }
   const value = Number(match[2] ?? match[1]);
-  return Number.isFinite(value) ? normalizeAmount(value, match[3]) : null;
+  return Number.isFinite(value) && value > 0 ? normalizeAmount(value, match[3]) : null;
 }
 
 export function hasSufficientInventoryAmount(
   requiredAmount: string,
   item: Pick<InventoryForAI, "quantity" | "unit">,
 ): boolean | null {
+  if (item.quantity === 0) return false;
   if (item.quantity === null || !item.unit) {
     return null;
   }

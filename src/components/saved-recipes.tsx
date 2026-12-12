@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ChangeEvent, useEffect, useState } from "react";
 import { NotebookPen, RefreshCw, Save, Trash2 } from "lucide-react";
 import type { AvailabilityStatus, SavedRecipe } from "@/types/app";
@@ -47,7 +48,7 @@ export function SavedRecipes() {
 
   async function checkAvailability() {
     setChecking(true);
-    setMessage("AI сверяет сохраненные рецепты с текущим инвентарем.");
+    setMessage("Сверяю состав с остатками в баре.");
     const response = await fetch("/api/recipes/check-availability", { method: "POST" });
     const data = await response.json();
     setChecking(false);
@@ -76,7 +77,7 @@ export function SavedRecipes() {
       <div className="section-heading">
         <div>
           <h1>Сохраненные рецепты</h1>
-          <p>Здесь хранится инструкция, модель и снимок инвентаря на момент генерации.</p>
+
         </div>
         <div className="button-row">
           <button className="secondary-button" type="button" onClick={checkAvailability} disabled={checking || recipes.length === 0}>
@@ -93,7 +94,8 @@ export function SavedRecipes() {
           <article key={saved.id} className="recipe-card">
             <div className="recipe-card-head">
               <div>
-                <h2>{saved.title}</h2>
+                <h2>{saved.title}{saved.recipe.matchType==="SUBSTITUTION"?" · с заменой":""}</h2>
+                <Link className="open-drink" href={"/?saved="+saved.id}>Открыть рецепт</Link>
                 <p>{saved.description}</p>
                 <small>
                   {new Date(saved.createdAt).toLocaleString("ru-RU")} · {saved.model}
