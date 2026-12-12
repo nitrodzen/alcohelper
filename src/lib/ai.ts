@@ -33,7 +33,7 @@ import {
 
 const inventoryModel = process.env.OPENAI_INVENTORY_MODEL || "gpt-6-luna";
 const recipeModel = process.env.OPENAI_RECIPE_MODEL || "gpt-6.2-sol";
-const assessmentModel = process.env.OPENAI_ASSESSMENT_MODEL || "gpt-6.3-astra";
+const assessmentModel = process.env.OPENAI_ASSESSMENT_MODEL || recipeModel;
 const webSearchTool = [{ type: "web_search" as const, search_context_size: "low" as const }];
 const sourceSchema = z.object({
   title: z.string().trim().max(180).optional(),
