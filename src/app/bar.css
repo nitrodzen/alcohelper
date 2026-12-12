@@ -140,6 +140,35 @@ body:has(dialog[open]) {
 .lab [role="status"]:empty {
   display: none;
 }
+.search-status {
+  position: sticky;
+  top: calc(76px + env(safe-area-inset-top));
+  z-index: 4;
+}
+.search-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  box-shadow: 0 3px 10px #16282014;
+}
+.search-progress strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.search-progress .elapsed {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .lab-controls {
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(0, 1.2fr);
@@ -246,9 +275,11 @@ body:has(dialog[open]) {
   flex-shrink: 0;
   color: var(--muted);
 }
-.drink-option[aria-pressed="true"] {
+.drink-option[aria-pressed="true"],
+.drink-option[aria-busy="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
+  opacity: 1;
 }
 .drink-photo {
   width: 78px;

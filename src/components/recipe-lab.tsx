@@ -5,12 +5,35 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronRight, LoaderCircle, Search, Sparkles } from "lucide-react";
 import { catalog, catalogRecipe } from "@/lib/catalog";
 import { planPour } from "@/lib/bar";
+import { substitutionCandidates } from "@/lib/substitutions";
 import { requestJson } from "@/lib/client-api";
 import type { GeneratedRecipe, RecipeGeneration, RecipeLookupResult, RecipeRequestHistory } from "@/types/app";
 import { Drink, Photo } from "./drink";
 import { useBar } from "./bar-client";
 
 type Mode = "lookup" | "discover";
+type PendingSearch = { title?: string; status: string };
+
+function SearchProgress({ search }: { search: PendingSearch }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="search-progress">
+      <LoaderCircle aria-hidden="true" className="spin" size={24} />
+      <div>
+        {search.title && <strong>{search.title}</strong>}
+        <span>{search.status}</span>
+      </div>
+      <span className="elapsed" aria-hidden="true">{seconds} с</span>
+    </div>
+  );
+}
+
 type Choice = {
   recipe: GeneratedRecipe;
   adapted?: GeneratedRecipe | null;
@@ -33,7 +56,8 @@ export function RecipeLab() {
   const params = useSearchParams();
   const [mode, setMode] = useState<Mode>("lookup");
   const [prompts, setPrompts] = useState({ lookup: "", discover: "" });
-  const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState<PendingSearch | null>(null);
+  const loading = pending !== null;
   const [message, setMessage] = useState("");
   const [results, setResults] = useState<Choice[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -102,10 +126,23 @@ export function RecipeLab() {
       choose(0);
       return;
     }
-    const target = catalogRecipe(text) ? "lookup" : kind;
+    const known = catalogRecipe(text);
+    const target = known ? "lookup" : kind;
     setPrompts((p) => ({ ...p, [target]: text }));
     change(target);
-    setLoading(true);
+    if (known) {
+      const { missing } = planPour(known, bar.inventory);
+      setPending({
+        title: known.title,
+        status: substitutionCandidates(missing, bar.inventory).length
+          ? "ИИ подбирает замены и оценивает вкус"
+          : "Сверяем ингредиенты и остатки в баре",
+      });
+    } else {
+      setPending({
+        status: target === "lookup" ? "ИИ ищет рецепт и проверяет источники" : "ИИ подбирает коктейли из твоего бара",
+      });
+    }
     try {
       const response = await requestJson<(RecipeLookupResult | RecipeGeneration) & { error?: string; notice?: string }>(
         "/api/recipes/" + (target === "lookup" ? "lookup" : "generate"),
@@ -126,7 +163,7 @@ export function RecipeLab() {
     } catch {
       setMessage("Поиск прервался. Попробуй ещё раз.");
     } finally {
-      setLoading(false);
+      setPending(null);
     }
   }
   function choose(i: number) {
@@ -171,7 +208,7 @@ export function RecipeLab() {
             onChange={(e) => setPrompts({ ...prompts, [mode]: e.target.value })}
           />
           <button className="primary-button" disabled={loading || !bar.ready || (mode === "lookup" && !query.trim())}>
-            {loading ? <LoaderCircle className="spin" /> : mode === "lookup" ? "Найти" : "Подобрать"}
+            {mode === "lookup" ? "Найти" : "Подобрать"}
           </button>
         </form>
         {!results.length && (
@@ -184,8 +221,8 @@ export function RecipeLab() {
           </div>
         )}
       </div>
-      <div role="status">
-        {loading && <p className="muted">Сверяю рецепты и остатки в баре…</p>}
+      <div role="status" className={loading ? "search-status" : undefined}>
+        {pending && <SearchProgress search={pending} />}
         {(message || bar.error) && <p className="form-error">{message || bar.error}</p>}
       </div>
       {!focus && !results.length && last?.data.recipe && (
@@ -201,7 +238,7 @@ export function RecipeLab() {
         </button>
       )}
       {bar.ready && (
-        <div className={"lab-content" + (results.length ? " has-results" : "")}>
+        <div className={"lab-content" + (results.length ? " has-results" : "")} aria-busy={loading}>
           <div className="drink-list">
             <h2>
               {results.length
@@ -222,6 +259,7 @@ export function RecipeLab() {
                     <button
                       disabled={loading}
                       className="drink-option"
+                      aria-busy={pending?.title === recipe.title}
                       aria-pressed={i === selected}
                       onClick={() => (results.length ? choose(i) : search(recipe.title, "lookup"))}
                     >
