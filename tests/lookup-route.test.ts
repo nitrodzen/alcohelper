@@ -107,7 +107,7 @@ describe("POST /api/recipes/lookup", () => {
 
     expect(response.status).toBe(200);
     expect(data.recipe.title).toBe("Black Russian");
-    expect(mocks.lookupRecipe).toHaveBeenCalledWith(expect.any(Array), "коктейль черный русский");
+    expect(mocks.lookupRecipe).toHaveBeenCalledWith(expect.any(Array), "коктейль черный русский", { userId: "user-1" });
     expect(mocks.createHistory).toHaveBeenCalledWith({
       data: expect.objectContaining({
         mode: "lookup",
@@ -131,7 +131,7 @@ describe("POST /api/recipes/lookup", () => {
 
     expect(response.status).toBe(200);
     expect(data.recipe.title).toBe("Johnny Silverhand");
-    expect(mocks.lookupRecipe).toHaveBeenCalledWith(expect.any(Array), "джонни сильверхенд");
+    expect(mocks.lookupRecipe).toHaveBeenCalledWith(expect.any(Array), "джонни сильверхенд", { userId: "user-1" });
   });
 
   it("returns a structured response instead of 502 for a friendly lookup failure", async () => {

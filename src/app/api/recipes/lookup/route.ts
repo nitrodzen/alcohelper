@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     aiReviewedAt: item.aiReviewedAt,
   }));
 
-  const result = await lookupRecipe(inventory, parsed.data.prompt);
+  const result = await lookupRecipe(inventory, parsed.data.prompt, { userId });
   const responseResult = {
     mode: "lookup" as const,
     ...result,

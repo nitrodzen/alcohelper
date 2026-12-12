@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     }));
   }
 
-  const result = await lookupRecipe(inventory, parsed.data.prompt);
+  const result = await lookupRecipe(inventory, parsed.data.prompt, { userId });
   return NextResponse.json({
     mode: "research",
     ...result,

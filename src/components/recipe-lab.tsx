@@ -12,7 +12,7 @@ import { Drink, Photo } from "./drink";
 import { useBar } from "./bar-client";
 
 type Mode = "lookup" | "discover";
-type PendingSearch = { title?: string; status: string };
+type PendingSearch = { title?: string; status: string; initialStatus?: string };
 
 function SearchProgress({ search }: { search: PendingSearch }) {
   const [seconds, setSeconds] = useState(0);
@@ -27,7 +27,7 @@ function SearchProgress({ search }: { search: PendingSearch }) {
       <LoaderCircle aria-hidden="true" className="spin" size={24} />
       <div>
         {search.title && <strong>{search.title}</strong>}
-        <span>{search.status}</span>
+        <span>{seconds === 0 && search.initialStatus ? search.initialStatus : search.status}</span>
       </div>
       <span className="elapsed" aria-hidden="true">{seconds} с</span>
     </div>
@@ -132,9 +132,11 @@ export function RecipeLab() {
     change(target);
     if (known) {
       const { missing } = planPour(known, bar.inventory);
+      const substitutions = substitutionCandidates(missing, bar.inventory);
       setPending({
         title: known.title,
-        status: substitutionCandidates(missing, bar.inventory).length
+        initialStatus: substitutions.length ? "Проверяем сохранённую оценку замен" : undefined,
+        status: substitutions.length
           ? "ИИ подбирает замены и оценивает вкус"
           : "Сверяем ингредиенты и остатки в баре",
       });
